@@ -61,6 +61,7 @@ When the user asks for release notes, follow these steps in order:
 1. **Never create PRs or issues unless the user explicitly asks.** This includes `gh pr create`, `gh issue create`, and any equivalent. Pushing a branch as a prerequisite is fine; opening the PR/issue itself needs an explicit request. Show the planned actions and wait for approval.
 2. **Always show a draft of what you are about to do first** for any outward-facing or irreversible action: PR/issue bodies, commit messages, Play Console submissions/review notes, version bumps/releases, and befores merging or deleting anything. Post the exact draft text and let the user approve or edit it before running the action.
 3. When writing PR/issue text from PowerShell/shell, avoid inline backtick-style code spans that need escaping — mangled escapes have produced unreadable bodies before. Prefer a plain-text body, or write the body to a file and pass it via `gh pr create --body-file`.
+4. **Write outward-facing text the way the maintainer would.** PR bodies, issue bodies and comments must read like a person who knows this codebase, not like a generated report: lead with the outcome in plain sentences, then only the details that change what the reader does next. Cut the scaffolding — paragraph headers, numbered acceptance-criteria recaps, restating the plan back to the issue, log dumps, "measured outcome/consequence" labels, hedged filler. Quote at most the one line or artifact that carries the point. If a detail only exists to show diligence, drop it.
 
 ## Testing rules (mandatory)
 
