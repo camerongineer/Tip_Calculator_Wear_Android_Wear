@@ -59,7 +59,11 @@ class DataStoreManager(context: Context) {
     )
 
     val currencySymbolFlow: Flow<String> =
-        currencyCodeFlow.map { TipCurrency.symbolForStoredCode(it, tipCurrency) }
+        currencyCodeFlow.map { currencySymbolFor(it) }
+
+    /** Stored picker code -> symbol, region currency when unset or stale. */
+    fun currencySymbolFor(code: String): String =
+        TipCurrency.symbolForStoredCode(code, tipCurrency)
 
     suspend fun saveCurrencySymbol(code: String) {
         dataSave(code, currencySymbolKey)

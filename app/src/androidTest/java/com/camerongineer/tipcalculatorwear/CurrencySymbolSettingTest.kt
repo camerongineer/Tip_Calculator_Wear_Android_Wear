@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
@@ -172,9 +173,57 @@ class CurrencySymbolSettingTest {
         composeTestRule.waitForIdle()
     }
 
+    /** Vertical centre (px) of a settings row: the column's scroll position,
+     * measured where the user is actually looking at it. */
+    private fun rowCenterY(matcher: SemanticsMatcher): Float =
+        composeTestRule.onNode(matcher).assertIsDisplayed()
+            .fetchSemanticsNode().boundsInRoot.center.y
+
+    /** Which landmark rows are composed - attached to failures for context. */
+    private fun settingsLandmarks(): String {
+        fun present(matcher: SemanticsMatcher) =
+            composeTestRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        return "topHeader=${present(hasText(resString(R.string.tip_settings)))} " +
+            "miscHeader=${present(hasText(resString(R.string.misc_settings)))} " +
+            "reviewRow=${present(hasText(resString(R.string.review_request)))} " +
+            "backRow=${present(hasText(resString(R.string.back)))}"
+    }
+
     @After
     fun tearDown() {
         runBlocking { dataStore.saveCurrencySymbol("") }
+    }
+
+    /**
+     * Saving returns to the settings route where it left off, with the row
+     * already carrying the new symbol: no second save needed to make the value
+     * show, and no jump back to the top of the column.
+     */
+    @Test
+    fun savingACurrencyKeepsTheScrollPositionAndShowsTheNewSymbolAtOnce() {
+        runBlocking { dataStore.saveCurrencySymbol("") }
+        val regionSymbol = chipSymbolFor("")
+
+        openSettings()
+        scrollToRow(currencyChip(regionSymbol))
+        val chipYBefore = rowCenterY(currencyChip(regionSymbol))
+        val landmarksBefore = settingsLandmarks()
+
+        composeTestRule.onNode(currencyChip(regionSymbol)).performClickResilient()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasText("€ Euro")).performClickResilient()
+        composeTestRule.onNode(submitNode).performClickResilient()
+        waitForWindowFocus()
+        composeTestRule.waitForIdle()
+
+        assertEquals("EUR", storedCode())
+        waitForNode(currencyChip("€"))
+        val chipYAfter = rowCenterY(currencyChip("€"))
+        assertEquals(
+            "settings column moved after saving: currency row centre $chipYBefore -> " +
+                "$chipYAfter px ($landmarksBefore -> ${settingsLandmarks()})",
+            chipYBefore, chipYAfter, 8f
+        )
     }
 
     @Test

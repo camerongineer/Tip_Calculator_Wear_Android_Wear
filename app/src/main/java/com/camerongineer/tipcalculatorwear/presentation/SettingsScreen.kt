@@ -69,7 +69,6 @@ import androidx.wear.compose.material.Vignette
 import androidx.wear.compose.material.VignettePosition
 import com.camerongineer.tipcalculatorwear.R
 import com.camerongineer.tipcalculatorwear.data.preferences.DataStoreManager
-import com.camerongineer.tipcalculatorwear.presentation.constants.TipCurrency
 import com.camerongineer.tipcalculatorwear.presentation.constants.TipLanguage
 import com.camerongineer.tipcalculatorwear.presentation.theme.Theme
 import com.camerongineer.tipcalculatorwear.presentation.theme.TipCalculatorWearTheme
@@ -86,7 +85,6 @@ import androidx.core.net.toUri
 @Composable
 fun SettingsScreen(
     settingsViewModel: SettingsViewModel,
-    currencySymbol: String,
     navigateToDefaultTipScreen: () -> Unit,
     navigateToRoundingNumScreen: () -> Unit,
     navigateToDefaultSplitScreen: () -> Unit,
@@ -107,6 +105,7 @@ fun SettingsScreen(
     val miscSettingsTextID by mutableStateOf(stringResource(R.string.misc_settings))
 
     val isLargeFont by settingsViewModel.getLargeTextFlow().collectAsState(initial = false)
+    val currencySymbol = settingsViewModel.currencySymbol.value
     val fontMultiplier = getFontMultiplier(screenHeight, isLargeFont)
     val focusRequester = remember { FocusRequester() }
 
@@ -234,8 +233,7 @@ fun SettingsScreen(
             }
 
             item {
-                val languageCode by settingsViewModel.getLanguageFlow().collectAsState("")
-                val currentTipLanguage = getTipLanguage(languageCode)
+                val currentTipLanguage = getTipLanguage(settingsViewModel.languageCode.value)
                 LanguageSelectionItem(
                     tipLanguage = currentTipLanguage,
                     fontMultiplier = fontMultiplier,
@@ -733,7 +731,6 @@ fun SettingsPreview() {
     TipCalculatorWearTheme {
         SettingsScreen(
             SettingsViewModel(DataStoreManager(LocalContext.current)),
-            TipCurrency.regionSymbol(),
             {},
             {},
             {},

@@ -22,7 +22,6 @@ import com.camerongineer.tipcalculatorwear.presentation.SplitViewModel
 import com.camerongineer.tipcalculatorwear.presentation.TipCalcScreen
 import com.camerongineer.tipcalculatorwear.presentation.TipCalcViewModel
 import com.camerongineer.tipcalculatorwear.presentation.constants.OptionsLists
-import com.camerongineer.tipcalculatorwear.presentation.constants.TipCurrency
 import com.camerongineer.tipcalculatorwear.presentation.theme.Theme
 import com.camerongineer.tipcalculatorwear.presentation.theme.TipCalculatorWearTheme
 import com.camerongineer.tipcalculatorwear.utils.getLocale
@@ -32,13 +31,11 @@ import java.util.Locale
 @Composable
 fun Navigation(navController: NavHostController) {
     val context = LocalContext.current
-    val dataStoreManager = DataStoreManager(context)
+    // One manager per host context: each recomposition used to build a new one,
+    // which re-seeded every collectAsState below from its initial value.
+    val dataStoreManager = remember(context) { DataStoreManager(context) }
     val themeName by dataStoreManager.themeFlow.collectAsState(Theme.Dark.name)
     val languageCode = dataStoreManager.languageFlow.collectAsState("")
-    val currencyCode = dataStoreManager.currencyCodeFlow.collectAsState("")
-    val currencySymbol by dataStoreManager.currencySymbolFlow.collectAsState(
-        TipCurrency.regionSymbol()
-    )
 
     val localizedContext = remember(languageCode.value, context) {
         if (languageCode.value.isEmpty()) {
@@ -60,9 +57,6 @@ fun Navigation(navController: NavHostController) {
             dataStoreManager = dataStoreManager,
             navController = navController,
             themeName = themeName,
-            languageCode = languageCode.value,
-            currencyCode = currencyCode.value,
-            currencySymbol = currencySymbol,
         )
     }
 }
@@ -71,22 +65,25 @@ fun Navigation(navController: NavHostController) {
 private fun AppNavHost(
     dataStoreManager: DataStoreManager,
     navController: NavHostController,
-    themeName: String,
-    languageCode: String,
-    currencyCode: String,
-    currencySymbol: String
+    themeName: String
 ) {
     // ONE theme above the SwipeDismissableNavHost: a theme-flow write
     // invalidates the MaterialTheme colors ambient for every destination,
     // so the current screen re-colors in place. (Per-destination wrappers
     // kept the palette stale until the destination was re-entered.)
+    //
+    // ViewModels live here, not in the NavHost builder block: NavHost remembers
+    // that block, so rebuilding it would hand every destination a fresh
+    // ViewModel - re-read settings, reset the settings list's "first launch"
+    // scroll, and re-capture the arguments of routes already on the backstack.
+    val tipCalcViewModel = remember(dataStoreManager) { TipCalcViewModel(dataStoreManager) }
+    val settingsViewModel = remember(dataStoreManager) { SettingsViewModel(dataStoreManager) }
+
     TipCalculatorWearTheme(themeName) {
         SwipeDismissableNavHost(
             navController = navController,
             startDestination = Screen.MainScreen.route
         ) {
-            val tipCalcViewModel = TipCalcViewModel(dataStoreManager)
-            val settingsViewModel = SettingsViewModel(dataStoreManager)
             composable(route = Screen.MainScreen.route) {
                 TipCalcScreen(
                     tipCalcViewModel = tipCalcViewModel,
@@ -126,7 +123,6 @@ private fun AppNavHost(
                             navController.navigate(Screen.LanguageSelectionScreen.route) },
                         navigateToCurrencySelectionScreen = {
                             navController.navigate(Screen.CurrencySelectionScreen.route) },
-                        currencySymbol = currencySymbol,
                         onBackButtonPressed = { navController.popBackStack(route = "settings", inclusive = true) }
                     )
                     Log.d("NAV", "To Settings Screen")
@@ -166,9 +162,8 @@ private fun AppNavHost(
                     Log.d("NAV", "To Rounding Num Picker Screen")
                 }
                 composable(route = Screen.LanguageSelectionScreen.route) {
-                    val tipLanguage = getTipLanguage(languageCode)
                     PickerScreen(
-                        initialValue = tipLanguage,
+                        initialValue = getTipLanguage(settingsViewModel.languageCode.value),
                         optionsList = OptionsLists.LANGUAGE_OPTIONS,
                         isResourceString = true,
                         onSubmitPressed = {
@@ -180,7 +175,7 @@ private fun AppNavHost(
                 }
                 composable(route = Screen.CurrencySelectionScreen.route) {
                     PickerScreen(
-                        initialValue = currencyCode,
+                        initialValue = settingsViewModel.currencyCode.value,
                         optionsList = OptionsLists.CURRENCY_OPTIONS,
                         onSubmitPressed = {
                             settingsViewModel.setCurrencySymbol(it)

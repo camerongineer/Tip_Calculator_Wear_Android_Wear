@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.camerongineer.tipcalculatorwear.data.preferences.DataStoreManager
+import com.camerongineer.tipcalculatorwear.presentation.constants.TipCurrency
 import com.camerongineer.tipcalculatorwear.presentation.constants.TipLanguage
 import com.camerongineer.tipcalculatorwear.presentation.theme.Theme
 import kotlinx.coroutines.flow.first
@@ -33,16 +34,39 @@ class SettingsViewModel(private val dataStore: DataStoreManager): ViewModel() {
     private val _isFirstLaunched = mutableStateOf(true);
     val isFirstLaunched = _isFirstLaunched
 
+    /**
+     * Live picker values. The screens read these states instead of a value
+     * handed down through the nav graph: a destination composable captures its
+     * arguments when its route entry is created, so a saved setting would only
+     * show up after that entry was rebuilt.
+     */
+    private val _currencyCode = mutableStateOf("")
+    val currencyCode = _currencyCode
+
+    private val _currencySymbol = mutableStateOf(TipCurrency.regionSymbol())
+    val currencySymbol = _currencySymbol
+
+    private val _languageCode = mutableStateOf("")
+    val languageCode = _languageCode
+
     fun getThemeFlow() = dataStore.themeFlow
     fun saveTheme(theme: Theme) = viewModelScope.launch { dataStore.saveTheme(theme.name) }
 
-    fun setCurrencySymbol(code: String) = viewModelScope.launch {
-        dataStore.saveCurrencySymbol(code)
+    fun setCurrencySymbol(code: String) {
+        showCurrency(code)
+        viewModelScope.launch { dataStore.saveCurrencySymbol(code) }
     }
 
-    fun getLanguageFlow() = dataStore.languageFlow
-    fun saveLanguage(tipLanguage: TipLanguage) = viewModelScope.launch {
-        dataStore.saveLanguage(tipLanguage.name)
+    private fun showCurrency(code: String) {
+        _currencyCode.value = code
+        _currencySymbol.value = dataStore.currencySymbolFor(code)
+    }
+
+    fun saveLanguage(tipLanguage: TipLanguage) {
+        _languageCode.value = tipLanguage.name
+        viewModelScope.launch {
+            dataStore.saveLanguage(tipLanguage.name)
+        }
     }
 
     fun getLargeTextFlow() = dataStore.largeTextFlow
@@ -59,6 +83,12 @@ class SettingsViewModel(private val dataStore: DataStoreManager): ViewModel() {
             _rememberNumSplit.value = dataStore.rememberNumSplitFlow.first()
             _isPreciseSplit.value = dataStore.preciseSplitFlow.first()
             _roundingNum.intValue = dataStore.roundingNumFlow.first()
+        }
+        viewModelScope.launch {
+            dataStore.currencyCodeFlow.collect { code -> showCurrency(code) }
+        }
+        viewModelScope.launch {
+            dataStore.languageFlow.collect { code -> _languageCode.value = code }
         }
     }
 

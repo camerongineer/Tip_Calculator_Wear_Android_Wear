@@ -64,14 +64,10 @@ class SettingsScreenTest {
     }
 
     private fun hostSettings() {
-        // The rounding row renders the flow-resolved symbol; read it so the
-        // host matches whatever the live app would show for this device.
-        val symbol = runBlocking { dataStore.currencySymbolFlow.first() }
         composeTestRule.setContent {
             TipCalculatorWearTheme {
                 SettingsScreen(
                     settingsViewModel = SettingsViewModel(dataStore),
-                    currencySymbol = symbol,
                     navigateToDefaultTipScreen = { defaultTipNavigations.incrementAndGet() },
                     navigateToRoundingNumScreen = { roundingNavigations.incrementAndGet() },
                     navigateToDefaultSplitScreen = { defaultSplitNavigations.incrementAndGet() },

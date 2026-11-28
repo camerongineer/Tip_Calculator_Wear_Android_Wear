@@ -58,8 +58,10 @@ class TipCalcViewModel(
             } else {
                 dataStore.defaultTipPercentageFlow.first().toDouble()
             }
-            _currencySymbol.value = dataStore.currencySymbolFlow.first()
             _roundingNum.intValue = dataStore.roundingNumFlow.first()
+        }
+        viewModelScope.launch {
+            dataStore.currencySymbolFlow.collect { symbol -> _currencySymbol.value = symbol }
         }
     }
 
